@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operations console · Northwind Support</title>
+<link rel="icon" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="page-admin">
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 6a3 3 0 013-3h10a3 3 0 013 3v7a3 3 0 01-3 3H9l-5 4V6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l3-8h10l3 8v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M4 13h4l1 2h6l1-2h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h9a3 3 0 013 3v13H8a3 3 0 01-3-3V4z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 17a3 3 0 013-3h9" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.8l5.9-.9L12 3.6z" fill="currentColor"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+</svg>
+
+<!-- ------------------------------------------------------------------ -->
+<div class="login-gate" id="login-gate">
+  <form class="login-card" id="login-form" autocomplete="off">
+    <div class="brand-mark large" aria-hidden="true">
+      <span></span><span></span><span></span><span></span>
+    </div>
+    <h1>Operations console</h1>
+    <p class="login-sub">Transcripts, escalation queue and satisfaction metrics for the Northwind support desk.</p>
+    <label for="passcode">Access passcode</label>
+    <input id="passcode" type="password" placeholder="Enter passcode" autocomplete="current-password" required>
+    <button class="btn btn-primary wide" type="submit">Open console</button>
+    <p class="login-error" id="login-error" hidden></p>
+    <p class="login-foot">Demo deployment · configure <code>ADMIN_PASSCODE</code> to change this.</p>
+  </form>
+</div>
+
+<!-- ------------------------------------------------------------------ -->
+<div class="admin-shell" id="admin-shell" hidden>
+  <aside class="admin-rail">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="brand-text"><strong>Northwind</strong><span>Operations</span></div>
+    </div>
+
+    <nav class="rail-nav" id="rail-nav">
+      <button class="rail-item active" data-view="overview" type="button">
+        <svg><use href="#i-grid"></use></svg> Overview
+      </button>
+      <button class="rail-item" data-view="conversations" type="button">
+        <svg><use href="#i-chat"></use></svg> Conversations
+      </button>
+      <button class="rail-item" data-view="escalations" type="button">
+        <svg><use href="#i-inbox"></use></svg> Escalation queue
+        <span class="rail-badge" id="queue-badge" hidden>0</span>
+      </button>
+      <button class="rail-item" data-view="kb" type="button">
+        <svg><use href="#i-book"></use></svg> Knowledge base
+      </button>
+    </nav>
+
+    <div class="rail-foot">
+      <div class="rail-status">
+        <span class="dot ok"></span>
+        <div><strong id="rail-engine">—</strong><span id="rail-storage">—</span></div>
+      </div>
+      <button class="rail-item quiet" id="signout-btn" type="button">
+        <svg><use href="#i-close"></use></svg> Sign out
+      </button>
+      <a class="rail-item quiet" href="/">
+        <svg><use href="#i-arrow"></use></svg> Back to chat
+      </a>
+    </div>
+  </aside>
+
+  <main class="admin-main">
+    <header class="admin-topbar">
+      <div>
+        <h1 id="view-title">Overview</h1>
+        <p id="view-sub">Resolution quality, volume and where the bot hands over</p>
+      </div>
+      <div class="topbar-actions">
+        <div class="range-switch" id="range-switch">
+          <button data-days="7" type="button">7d</button>
+          <button data-days="14" class="active" type="button">14d</button>
+          <button data-days="30" type="button">30d</button>
+        </div>
+        <button class="btn btn-ghost" id="refresh-btn" type="button">
+          <svg><use href="#i-refresh"></use></svg> Refresh
+        </button>
+      </div>
+    </header>
+
+    <!-- OVERVIEW ---------------------------------------------------- -->
+    <section class="view" id="view-overview">
+      <div class="kpi-grid" id="kpi-grid"></div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <header class="panel-head">
+            <div><h2>Conversation volume</h2><p>New chats vs. human escalations per day</p></div>
+            <div class="legend"><span class="lg accent"></span>Conversations<span class="lg bad"></span>Escalations</div>
+          </header>
+          <div class="chart-box" id="chart-volume"></div>
+        </div>
+        <div class="panel">
+          <header class="panel-head">
+            <div><h2>Intent mix</h2><p>What customers actually ask for</p></div>
+          </header>
+          <div class="chart-box donut-box" id="chart-intents"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <header class="panel-head">
+            <div><h2>Satisfaction</h2><p>Post-conversation CSAT ratings</p></div>
+            <div class="panel-stat" id="csat-avg">—</div>
+          </header>
+          <div class="chart-box" id="chart-csat"></div>
+        </div>
+        <div class="panel">
+          <header class="panel-head">
+            <div><h2>Why the bot handed over</h2><p>Escalation triggers across all tickets</p></div>
+          </header>
+          <div class="chart-box" id="chart-reasons"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <header class="panel-head">
+          <div><h2>Recent conversations</h2><p>Newest first · click a row for the full transcript</p></div>
+          <button class="btn btn-ghost small" data-goto="conversations" type="button">View all</button>
+        </header>
+        <div id="recent-table"></div>
+      </div>
+    </section>
+
+    <!-- CONVERSATIONS ------------------------------------------------ -->
+    <section class="view" id="view-conversations" hidden>
+      <div class="panel">
+        <header class="panel-head filters">
+          <div class="filter-group">
+            <div class="search-field">
+              <svg><use href="#i-search"></use></svg>
+              <input id="conv-search" type="search" placeholder="Search name, email, id or intent">
+            </div>
+            <select id="conv-status">
+              <option value="all">All statuses</option>
+              <option value="active">Active</option>
+              <option value="escalated">Escalated</option>
+              <option value="resolved">Resolved</option>
+            </select>
+            <select id="conv-intent"><option value="all">All intents</option></select>
+          </div>
+          <span class="muted" id="conv-count"></span>
+        </header>
+        <div id="conv-table"></div>
+        <div class="pager" id="conv-pager"></div>
+      </div>
+    </section>
+
+    <!-- ESCALATIONS -------------------------------------------------- -->
+    <section class="view" id="view-escalations" hidden>
+      <div class="panel">
+        <header class="panel-head">
+          <div><h2>Open handoffs</h2><p>Queued and in-progress escalations, oldest first</p></div>
+          <span class="muted" id="esc-count"></span>
+        </header>
+        <div id="esc-list"></div>
+      </div>
+    </section>
+
+    <!-- KNOWLEDGE BASE ----------------------------------------------- -->
+    <section class="view" id="view-kb" hidden>
+      <div class="panel">
+        <header class="panel-head">
+          <div><h2>Knowledge base</h2><p>Articles the retrieval step searches over</p></div>
+          <button class="btn btn-primary small" id="new-faq" type="button">
+            <svg><use href="#i-plus"></use></svg> New article
+          </button>
+        </header>
+        <div id="kb-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- DRAWER --------------------------------------------------------- -->
+  <aside class="drawer" id="drawer" hidden>
+    <div class="drawer-head">
+      <div>
+        <h2 id="drawer-name">Conversation</h2>
+        <p id="drawer-meta">—</p>
+      </div>
+      <button class="icon-btn" id="drawer-close" type="button" aria-label="Close"><svg><use href="#i-close"></use></svg></button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" id="modal-card"></div>
+</div>
+
+<div class="toast-stack" id="toasts"></div>
+
+<script type="module" src="/js/admin.js"></script>
+</body>
+</html>

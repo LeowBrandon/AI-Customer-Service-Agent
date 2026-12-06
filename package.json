@@ -1,0 +1,25 @@
+{
+  "name": "ai-customer-service-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multi-turn AI customer service agent with FAQ retrieval, intent recognition, automatic human escalation, persistent transcripts and an admin analytics dashboard.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "reset": "node server/reset.js",
+    "test": "node --test tests/retrieval.test.mjs tests/policy.test.mjs"
+  },
+  "keywords": [
+    "ai",
+    "customer-support",
+    "llm",
+    "rag",
+    "escalation",
+    "dashboard"
+  ],
+  "license": "MIT"
+}
