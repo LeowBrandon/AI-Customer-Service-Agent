@@ -64,9 +64,31 @@ function clientIp(req) {
 
 const isSessionKey = (value) => typeof value === 'string' && /^[a-zA-Z0-9-]{8,64}$/.test(value);
 
+const ADMIN_COOKIE = 'nw_admin';
+
+function readCookie(req, name) {
+  const raw = req.headers.cookie || '';
+  for (const part of raw.split(';')) {
+    const index = part.indexOf('=');
+    if (index === -1) continue;
+    if (part.slice(0, index).trim() === name) return decodeURIComponent(part.slice(index + 1));
+  }
+  return null;
+}
+
+function isSecureRequest(req) {
+  return String(req.headers['x-forwarded-proto'] || '').toLowerCase().includes('https');
+}
+
+/**
+ * Admin identity travels in an HttpOnly cookie: reverse proxies in front of the
+ * app commonly strip or rewrite `Authorization`, and a cookie keeps the token
+ * out of JavaScript entirely. A Bearer header is still accepted for curl.
+ */
 function requireAdmin(req) {
   const header = req.headers.authorization || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+  const bearer = header.startsWith('Bearer ') ? header.slice(7) : '';
+  const token = readCookie(req, ADMIN_COOKIE) || bearer;
   const payload = verifyAdminToken(token);
   if (!payload) throw new HttpError(401, 'Admin session expired, please sign in again');
   return payload;
@@ -286,10 +308,28 @@ async function handleAdmin(req, res, url, pathname) {
 
     const body = await readJson(req);
     if (!checkPasscode(body.passcode)) throw new HttpError(401, 'Incorrect passcode');
-    return json(res, 200, { token: signAdminToken(), expiresInMs: config.admin.tokenTtlMs });
+
+    const token = signAdminToken();
+    const maxAge = Math.floor(config.admin.tokenTtlMs / 1000);
+    res.setHeader(
+      'set-cookie',
+      `${ADMIN_COOKIE}=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${maxAge}${
+        isSecureRequest(req) ? '; Secure' : ''
+      }`,
+    );
+    return json(res, 200, { ok: true, expiresInMs: config.admin.tokenTtlMs });
+  }
+
+  if (pathname === '/api/admin/logout' && req.method === 'POST') {
+    res.setHeader('set-cookie', `${ADMIN_COOKIE}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`);
+    return json(res, 200, { ok: true });
   }
 
   requireAdmin(req);
+
+  if (pathname === '/api/admin/session') {
+    return json(res, 200, { authenticated: true });
+  }
 
   if (pathname === '/api/admin/overview') {
     const days = Math.min(90, Math.max(7, Number(url.searchParams.get('days')) || 14));

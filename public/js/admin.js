@@ -5,10 +5,7 @@ import { areaChart, donut, barChart, hBars, sparkline } from './charts.js';
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
 
-const TOKEN_KEY = 'northwind.admin.token';
-
 const state = {
-  token: sessionStorage.getItem(TOKEN_KEY) || '',
   view: 'overview',
   days: 14,
   overview: null,
@@ -58,16 +55,16 @@ function toast(message, kind = '') {
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
+    credentials: 'same-origin',
     ...options,
     headers: {
       'content-type': 'application/json',
-      ...(state.token ? { authorization: `Bearer ${state.token}` } : {}),
       ...(options.headers || {}),
     },
   });
   const data = await response.json().catch(() => ({}));
   if (response.status === 401 && !path.endsWith('/login')) {
-    signOut(true);
+    showGate();
     throw new Error('Session expired');
   }
   if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
@@ -86,12 +83,10 @@ $('#login-form').addEventListener('submit', async (event) => {
   button.disabled = true;
 
   try {
-    const data = await api('/api/admin/login', {
+    await api('/api/admin/login', {
       method: 'POST',
       body: JSON.stringify({ passcode: $('#passcode').value }),
     });
-    state.token = data.token;
-    sessionStorage.setItem(TOKEN_KEY, data.token);
     await boot();
   } catch (error) {
     errorBox.textContent = error.message;
@@ -101,12 +96,19 @@ $('#login-form').addEventListener('submit', async (event) => {
   }
 });
 
-function signOut(silent = false) {
-  state.token = '';
-  sessionStorage.removeItem(TOKEN_KEY);
+function showGate() {
   $('#admin-shell').hidden = true;
   $('#login-gate').hidden = false;
   $('#passcode').value = '';
+}
+
+async function signOut(silent = false) {
+  try {
+    await api('/api/admin/logout', { method: 'POST' });
+  } catch {
+    /* already expired */
+  }
+  showGate();
   if (!silent) toast('Signed out');
 }
 
@@ -118,10 +120,10 @@ $('#signout-btn').addEventListener('click', () => signOut());
 
 async function boot() {
   try {
+    await api('/api/admin/session');
     await loadOverview();
-  } catch (error) {
-    if (!state.token) return;
-    toast(error.message, 'error');
+  } catch {
+    showGate();
     return;
   }
 
@@ -687,5 +689,4 @@ document.addEventListener('keydown', (event) => {
 
 /* -------------------------------------------------------------------------- */
 
-if (state.token) boot();
-else $('#login-gate').hidden = false;
+boot();
